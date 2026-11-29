@@ -24,6 +24,18 @@ resource "aws_instance" "public" {
   associate_public_ip_address = true
   key_name                    = aws_key_pair.this.key_name
   tags                        = { Name = "${var.project}-public-ec2" }
+
+  metadata_options {
+    http_tokens = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
+  monitoring    = true
+  ebs_optimized = true
+
 }
 
 resource "aws_instance" "private" {
@@ -34,7 +46,20 @@ resource "aws_instance" "private" {
   associate_public_ip_address = false
   key_name                    = aws_key_pair.this.key_name
   tags                        = { Name = "${var.project}-private-ec2" }
+
+  metadata_options {
+    http_tokens = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
+  monitoring    = true
+  ebs_optimized = true
+
 }
 
 output "public_ip" { value = aws_instance.public.public_ip }
 output "private_ip" { value = aws_instance.private.private_ip }
+

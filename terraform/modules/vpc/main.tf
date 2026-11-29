@@ -5,6 +5,8 @@ variable "private_subnet_cidr" { type = string }
 variable "availability_zone" { type = string }
 
 resource "aws_vpc" "this" {
+  #checkov:skip=CKV2_AWS_11:VPC Flow Logs excluded from this educational lab due to cost and IAM constraints.
+  #checkov:skip=CKV2_AWS_12:Default security group configuration is required by Lab 1.
   cidr_block = var.vpc_cidr
   tags       = { Name = "${var.project}-vpc" }
 }
