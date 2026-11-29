@@ -1,6 +1,7 @@
 # Part 1 – Fixing the Checkov findings (Terraform)
 
-Result: **Passed 30, Failed 0, Skipped 6** (`checkov -d terraform --framework terraform`).
+Result: **Passed 43, Failed 0, Skipped 9** with Checkov 3.4.11
+(`checkov -d terraform --framework terraform`).
 
 ## 0. What Checkov does and why we use it
 
@@ -99,7 +100,41 @@ value through module outputs → module inputs, so it thinks they are unused.
 After deployment, `test_req14` and `test_req15` prove each instance has exactly
 its security group attached.
 
-### 2.5 Other clean-ups in this step
+### 2.5 CKV_AWS_24 – "No security group should allow 0.0.0.0/0 to port 22" → **SKIPPED (false positive, Checkov bug)**
+
+**Symptom:** passed on my machine, failed in GitHub Actions on
+`aws_vpc_security_group_ingress_rule.private_ssh`.
+
+**Why the results differed:** my local Checkov was an old 2.x version, while
+`bridgecrewio/checkov-action` always installs the **latest** (3.x), which has
+new logic for this check. Same code, different tool version → different result.
+
+**Why it is a false positive:** I read the check's source
+(`AbsSecurityGroupUnrestrictedIngress.py`). A rule with **no CIDR** is treated
+as "open to the world" *unless* it has `security_groups` or
+`source_security_group_id`. Those are the attribute names of the *old*
+resources (`aws_security_group`, `aws_security_group_rule`). The newer
+`aws_vpc_security_group_ingress_rule` resource uses the name
+`referenced_security_group_id`, which Checkov does not look at. Our rule only
+allows SSH **from the public security group** – nothing from the Internet
+(proved by `test_req15`).
+
+**Fix:** `#checkov:skip=CKV_AWS_24:<reason>` on that one rule. The public SSH
+rule (`cidr_ipv4 = var.my_ip_cidr`) is still checked normally.
+
+**Prevent it happening again – pin the tool version:**
+- CI no longer uses `checkov-action` (always latest). It runs
+  `pip install checkov==3.4.11`.
+- Locally the same version is installed in its own isolated environment (see §3).
+  Local result = CI result.
+
+### 2.6 GitHub Actions warning: "Node.js 20 is deprecated"
+
+Not an error, but GitHub is removing Node 20 from runners. Upgraded the actions
+to versions that run on Node 24: `actions/checkout@v5`,
+`aws-actions/configure-aws-credentials@v5`, and the new `actions/setup-python@v6`.
+
+### 2.7 Other clean-ups in this step
 
 - **Wrong rule descriptions:** all four SG rules had the same text
   "Allow SSH from authorized IP", even the egress rules. Rewritten so each
@@ -116,8 +151,20 @@ its security group attached.
 
 ## 3. How to verify
 
+**Tool setup – one isolated environment per tool.** checkov, cfn-lint and
+taskcat depend on different versions of the same Python libraries (boto3,
+pyyaml, jsonschema…). Installed in one venv they break each other. `uv tool`
+gives each its own environment (in `~/.local/share/uv/tools/`) and puts the
+command on PATH:
+
 ```bash
-source .venv/bin/activate
+uv tool install --python 3.12 checkov==3.4.11   # same version as CI
+uv tool install --python 3.12 cfn-lint          # Part 2
+uv tool install --python 3.12 taskcat           # Part 2
+uv tool list
+```
+
+```bash
 checkov -d terraform --framework terraform          # expect: Failed checks: 0
 terraform -chdir=terraform fmt -check -recursive
 terraform -chdir=terraform init -backend=false && terraform -chdir=terraform validate
@@ -140,6 +187,7 @@ In GitHub Actions the `checkov` job is now green, so `plan` (and on `main`,
 | CKV_AWS_88 | aws_instance.public | Skipped | Bastion host must be public (Lab 1); SSH limited to one IP |
 | CKV2_AWS_19 | aws_eip.nat | Skipped | False positive: EIP used by NAT Gateway |
 | CKV2_AWS_5 | aws_security_group.public / private | Skipped | False positive: attached via module input |
+| CKV_AWS_24 | aws_vpc_security_group_ingress_rule.private_ssh | Skipped | False positive: source is a security group (`referenced_security_group_id`), Checkov doesn't recognise that attribute |
 | CKV_AWS_382 | both SGs | Skipped | Internet egress required (NAT/IGW tests) |
 | CKV2_AWS_11 | aws_vpc.this | Skipped | Flow logs need IAM role, not allowed on student account |
 | CKV2_AWS_12 | aws_vpc.this | Skipped | Default SG configuration required by Lab 1 |

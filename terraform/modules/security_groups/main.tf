@@ -30,6 +30,7 @@ resource "aws_vpc_security_group_ingress_rule" "public_ssh" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "private_ssh" {
+  #checkov:skip=CKV_AWS_24:False positive. Source is referenced_security_group_id (the public SG), not 0.0.0.0/0. Checkov only recognises security_groups/source_security_group_id, so a rule without a CIDR is wrongly treated as open to the Internet.
   description                  = "Allow SSH from the public EC2 security group only"
   security_group_id            = aws_security_group.private.id
   referenced_security_group_id = aws_security_group.public.id
