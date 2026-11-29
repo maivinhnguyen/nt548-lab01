@@ -6,7 +6,7 @@ on:
       - "terraform/**"
       - ".github/workflows/terraform.yml"
   push:
-    branches: [main]
+    branches: [main, lab2]
     paths:
       - "terraform/**"
       - ".github/workflows/terraform.yml"
