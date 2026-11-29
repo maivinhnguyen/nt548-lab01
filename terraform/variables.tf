@@ -1,10 +1,10 @@
 variable "region" {
   type    = string
-  default = "ap-southeast-2"
+  default = "us-east-1"
 }
 variable "availability_zone" {
   type    = string
-  default = "ap-southeast-2a"
+  default = "us-east-1a"
 }
 variable "project" {
   type    = string
@@ -33,4 +33,9 @@ variable "public_key_path" {
 variable "my_ip_cidr" {
   type        = string
   description = "Your public IP with /32"
+}
+variable "instance_profile_name" {
+  type        = string
+  default     = "LabInstanceProfile"
+  description = "Existing IAM instance profile attached to both EC2 instances. AWS Academy Learner Lab provides LabInstanceProfile (students cannot create IAM roles)."
 }

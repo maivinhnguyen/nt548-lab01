@@ -2,6 +2,7 @@ variable "project" { type = string }
 variable "public_subnet_id" { type = string }
 
 resource "aws_eip" "nat" {
+  #checkov:skip=CKV2_AWS_19:False positive. This Elastic IP belongs to the NAT Gateway (allocation_id below), not to an EC2 instance, so it is in use.
   domain = "vpc"
   tags   = { Name = "${var.project}-nat-eip" }
 }

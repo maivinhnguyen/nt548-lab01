@@ -12,7 +12,7 @@ import pytest
 
 DEPLOY = os.environ.get("DEPLOY", "terraform")
 STACK = os.environ.get("STACK_NAME", "nt548-cfn")
-REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
+REGION = os.environ.get("AWS_REGION", "us-east-1")
 ANYWHERE = "0.0.0.0/0"
 
 

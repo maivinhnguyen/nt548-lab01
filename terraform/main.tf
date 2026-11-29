@@ -32,13 +32,14 @@ module "security_groups" {
 }
 
 module "ec2" {
-  source            = "./modules/ec2"
-  project           = var.project
-  instance_type     = var.instance_type
-  public_key        = file(pathexpand(var.public_key_path))
-  public_subnet_id  = module.vpc.public_subnet_id
-  private_subnet_id = module.vpc.private_subnet_id
-  public_sg_id      = module.security_groups.public_sg_id
-  private_sg_id     = module.security_groups.private_sg_id
-  depends_on        = [module.route_tables]
+  source                = "./modules/ec2"
+  project               = var.project
+  instance_type         = var.instance_type
+  public_key            = file(pathexpand(var.public_key_path))
+  public_subnet_id      = module.vpc.public_subnet_id
+  private_subnet_id     = module.vpc.private_subnet_id
+  public_sg_id          = module.security_groups.public_sg_id
+  private_sg_id         = module.security_groups.private_sg_id
+  instance_profile_name = var.instance_profile_name
+  depends_on            = [module.route_tables]
 }
